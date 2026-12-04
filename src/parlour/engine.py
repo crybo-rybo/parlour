@@ -163,14 +163,18 @@ class GameEngine:
         state: WorldState | None = None,
     ) -> None:
         self.cartridge = cartridge
-        self.state = state or WorldState.from_cartridge(cartridge)
-        self.gate = ActionGate(cartridge, self.state)
+        initial_state = state or WorldState.from_cartridge(cartridge)
+        self.gate = ActionGate(cartridge, initial_state)
         self.responder: NpcResponder = responder or StubNpcResponder()
         self.saves = SaveStore(cartridge, root_dir=save_dir)
         self._locations = cartridge.location_map()
         self._items = cartridge.item_map()
         self._npcs = cartridge.npc_map()
         self._facts = cartridge.fact_map()
+
+    @property
+    def state(self) -> WorldState:
+        return self.gate.state
 
     def start(self) -> list[GameEvent]:
         """Emit opening narration, initial room description, and initial status."""
@@ -747,7 +751,6 @@ class GameEngine:
         except (FileNotFoundError, ValueError) as exc:
             return [NarrationEvent(text=str(exc), style="error")]
         self.gate.apply(RestoreState(new_state=save_file.state))
-        self.state = self.gate.state
         return [
             NarrationEvent(text=f"Loaded save from slot '{slot}'.", style="system"),
             self.build_room_event(),
