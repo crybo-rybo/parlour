@@ -14,41 +14,65 @@ class ToolArgsModel(BaseModel):
 
 
 class SayArgs(ToolArgsModel):
-    text: str = Field(min_length=1, max_length=2000, description="Dialogue spoken aloud to the player.")
+    text: str = Field(
+        min_length=1, max_length=2000, description="Dialogue spoken aloud to the player."
+    )
 
 
 class GiveItemArgs(ToolArgsModel):
-    item_id: str = Field(min_length=1, description="Exact item ID (in brackets) to hand to the player.")
+    item_id: str = Field(
+        min_length=1, description="Exact item ID (in brackets) to hand to the player."
+    )
 
 
 class TakeItemArgs(ToolArgsModel):
-    item_id: str = Field(min_length=1, description="Exact item ID (in brackets) to accept from the player.")
+    item_id: str = Field(
+        min_length=1, description="Exact item ID (in brackets) to accept from the player."
+    )
 
 
 class InspectItemArgs(ToolArgsModel):
-    item_id: str = Field(min_length=1, description="Exact item ID (in brackets) to inspect closely.")
+    item_id: str = Field(
+        min_length=1, description="Exact item ID (in brackets) to inspect closely."
+    )
 
 
 class UpdateMoodArgs(ToolArgsModel):
-    mood: str = Field(min_length=1, max_length=64, description="New short emotional state (e.g. 'guarded', 'shaken').")
+    mood: str = Field(
+        min_length=1,
+        max_length=64,
+        description="New short emotional state (e.g. 'guarded', 'shaken').",
+    )
 
 
 class UpdateTrustArgs(ToolArgsModel):
-    delta: int = Field(description="Signed change to trust (positive increases trust, negative decreases it).")
-    reason: str = Field(default="", max_length=200, description="Brief internal reason for the trust shift.")
+    delta: int = Field(
+        description="Signed change to trust (positive increases trust, negative decreases it)."
+    )
+    reason: str = Field(
+        default="", max_length=200, description="Brief internal reason for the trust shift."
+    )
 
 
 class MoveSelfArgs(ToolArgsModel):
-    location_id: str = Field(min_length=1, description="Exact location ID (in brackets) to move to.")
+    location_id: str = Field(
+        min_length=1, description="Exact location ID (in brackets) to move to."
+    )
 
 
 class RevealKnowledgeArgs(ToolArgsModel):
-    fact_id: str = Field(min_length=1, description="Exact fact ID (in brackets) to formally reveal to the player.")
+    fact_id: str = Field(
+        min_length=1, description="Exact fact ID (in brackets) to formally reveal to the player."
+    )
 
 
 class RememberArgs(ToolArgsModel):
-    content: str = Field(min_length=1, max_length=300, description="Concise fact or impression to remember.")
-    importance: int = Field(default=5, ge=1, le=10, description="Importance from 1 (trivial) to 10 (critical).")
+    content: str = Field(
+        min_length=1, max_length=300, description="Concise fact or impression to remember."
+    )
+    importance: int = Field(
+        default=5, ge=1, le=10, description="Importance from 1 (trivial) to 10 (critical)."
+    )
 
 
 class SetFlagArgs(ToolArgsModel):
@@ -63,8 +87,14 @@ TOOL_REGISTRY: dict[NpcToolName, tuple[type[ToolArgsModel], str]] = {
     "inspect_item": (InspectItemArgs, "Examine a visible or carried item for its details."),
     "update_mood": (UpdateMoodArgs, "Update your current emotional mood."),
     "update_trust": (UpdateTrustArgs, "Adjust your trust in the player by a small delta."),
-    "move_self": (MoveSelfArgs, "Move yourself to an allowed location (ends the current conversation if you leave)."),
-    "reveal_knowledge": (RevealKnowledgeArgs, "Formally record an allowed fact into the player's clue notes."),
+    "move_self": (
+        MoveSelfArgs,
+        "Move yourself to an allowed location (ends the current conversation if you leave).",
+    ),
+    "reveal_knowledge": (
+        RevealKnowledgeArgs,
+        "Formally record an allowed fact into the player's clue notes.",
+    ),
     "remember": (RememberArgs, "Store an important memory for future turns."),
     "set_flag": (SetFlagArgs, "Set an allowed story flag."),
 }

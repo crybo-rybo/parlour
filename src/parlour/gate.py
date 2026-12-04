@@ -329,7 +329,9 @@ class ActionGate:
             return GateResult(ok=False, error=f"Destination '{exit_def.to}' does not exist.")
         self.state.player_location = exit_def.to
         self.state.active_npc_id = None
-        return GateResult(ok=True, message=f"Moved to {self._locations[exit_def.to].name}.", mutated=True)
+        return GateResult(
+            ok=True, message=f"Moved to {self._locations[exit_def.to].name}.", mutated=True
+        )
 
     def _take_item(self, item_id: str) -> GateResult:
         item = self._items.get(item_id)
@@ -349,7 +351,9 @@ class ActionGate:
         return GateResult(
             ok=True,
             message=f"You take {sanitize_text(item.name, allow_newlines=False)}.",
-            events=[NarrationEvent(text=f"You take {sanitize_text(item.name, allow_newlines=False)}.")],
+            events=[
+                NarrationEvent(text=f"You take {sanitize_text(item.name, allow_newlines=False)}.")
+            ],
             mutated=True,
         )
 
@@ -367,7 +371,11 @@ class ActionGate:
         return GateResult(
             ok=True,
             message=f"You set down {sanitize_text(item.name, allow_newlines=False)}.",
-            events=[NarrationEvent(text=f"You set down {sanitize_text(item.name, allow_newlines=False)}.")],
+            events=[
+                NarrationEvent(
+                    text=f"You set down {sanitize_text(item.name, allow_newlines=False)}."
+                )
+            ],
             mutated=True,
         )
 
@@ -455,7 +463,9 @@ class ActionGate:
         if fact is None:
             return GateResult(ok=False, error=f"Unknown fact '{fact_id}'.")
         if fact_id in self.state.revealed_facts:
-            return GateResult(ok=True, message="Fact was already recorded in your notes.", mutated=False)
+            return GateResult(
+                ok=True, message="Fact was already recorded in your notes.", mutated=False
+            )
         self.state.revealed_facts.append(fact_id)
         summary = sanitize_text(fact.summary)
         return GateResult(
@@ -580,9 +590,7 @@ class ActionGate:
         return None
 
     def _npc_say(self, npc_id: str, text: str, *, is_stub: bool = False) -> GateResult:
-        err = self._check_npc_tool(
-            npc_id, "say", require_proximity=True, allow_stub_bypass=is_stub
-        )
+        err = self._check_npc_tool(npc_id, "say", require_proximity=True, allow_stub_bypass=is_stub)
         if err:
             return GateResult(ok=False, error=err)
         cleaned = sanitize_text(text).strip()
@@ -610,7 +618,9 @@ class ActionGate:
             return GateResult(ok=False, error=err)
         npc = self._npcs[npc_id]
         if item_id not in npc.tool_policy.allowed_items:
-            return GateResult(ok=False, error=f"You are not permitted to transfer item [{item_id}].")
+            return GateResult(
+                ok=False, error=f"You are not permitted to transfer item [{item_id}]."
+            )
         item = self._items.get(item_id)
         if item is None:
             return GateResult(ok=False, error=f"Unknown item [{item_id}].")
@@ -693,7 +703,9 @@ class ActionGate:
         if not cleaned:
             return GateResult(ok=False, error="Mood cannot be empty.")
         self.state.npcs[npc_id].mood = cleaned[:64]
-        return GateResult(ok=True, message=f"Mood updated to '{self.state.npcs[npc_id].mood}'.", mutated=True)
+        return GateResult(
+            ok=True, message=f"Mood updated to '{self.state.npcs[npc_id].mood}'.", mutated=True
+        )
 
     def _npc_update_trust(self, npc_id: str, delta: int, reason: str) -> GateResult:
         err = self._check_npc_tool(npc_id, "update_trust", require_proximity=False)

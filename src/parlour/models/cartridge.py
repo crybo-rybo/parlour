@@ -159,7 +159,9 @@ class ItemDef(StrictModel):
     @model_validator(mode="after")
     def _validate_owner(self) -> ItemDef:
         if self.owner_type in ("location", "npc") and not self.owner_id:
-            raise ValueError(f"Item {self.id!r} with owner_type={self.owner_type!r} requires owner_id")
+            raise ValueError(
+                f"Item {self.id!r} with owner_type={self.owner_type!r} requires owner_id"
+            )
         if self.owner_type in ("player", "unplaced") and self.owner_id is not None:
             raise ValueError(
                 f"Item {self.id!r} with owner_type={self.owner_type!r} must not set owner_id"
@@ -292,7 +294,9 @@ class SpawnItemAction(StrictModel):
         if self.owner_type in ("location", "npc") and not self.owner_id:
             raise ValueError(f"spawn_item for {self.item_id!r} requires owner_id")
         if self.owner_type == "player" and self.owner_id is not None:
-            raise ValueError(f"spawn_item for {self.item_id!r} with owner_type='player' forbids owner_id")
+            raise ValueError(
+                f"spawn_item for {self.item_id!r} with owner_type='player' forbids owner_id"
+            )
         return self
 
 

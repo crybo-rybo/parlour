@@ -51,8 +51,7 @@ from parlour.models.tools import (
 from parlour.sanitize import sanitize_text
 
 SPEECH_ACK = (
-    "The player heard you. Finish acting if you must, "
-    "then end your turn without speaking again."
+    "The player heard you. Finish acting if you must, then end your turn without speaking again."
 )
 
 
@@ -131,7 +130,9 @@ class NpcSessionManager:
         clean_history = [
             ChatMessage(
                 role=m.role,
-                content=without_turn_context(m.content) if (m.role == "user" and m.content) else m.content,
+                content=without_turn_context(m.content)
+                if (m.role == "user" and m.content)
+                else m.content,
                 tool_calls=m.tool_calls,
                 tool_call_id=m.tool_call_id,
                 name=m.name,
@@ -263,11 +264,7 @@ class NpcSessionManager:
 
         schema_cls, _ = TOOL_REGISTRY[tc.name]
         try:
-            raw_obj = (
-                json.loads(tc.arguments)
-                if isinstance(tc.arguments, str)
-                else tc.arguments
-            )
+            raw_obj = json.loads(tc.arguments) if isinstance(tc.arguments, str) else tc.arguments
             if not isinstance(raw_obj, dict):
                 raise ValueError("Tool arguments must be a JSON object.")
             parsed = schema_cls.model_validate(raw_obj)
@@ -328,7 +325,9 @@ class NpcSessionManager:
         elif isinstance(parsed, UpdateMoodArgs):
             res = gate.apply(NpcUpdateMood(npc_id=npc_id, mood=parsed.mood))
         elif isinstance(parsed, UpdateTrustArgs):
-            res = gate.apply(NpcUpdateTrust(npc_id=npc_id, delta=parsed.delta, reason=parsed.reason))
+            res = gate.apply(
+                NpcUpdateTrust(npc_id=npc_id, delta=parsed.delta, reason=parsed.reason)
+            )
         elif isinstance(parsed, MoveSelfArgs):
             res = gate.apply(NpcMoveSelf(npc_id=npc_id, location_id=parsed.location_id))
         elif isinstance(parsed, RevealKnowledgeArgs):

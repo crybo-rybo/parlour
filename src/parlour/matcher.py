@@ -41,7 +41,9 @@ def _tokens(text: str) -> list[str]:
     return [t for t in _TOKEN_RE.findall(text.lower()) if t not in _ARTICLES]
 
 
-def _score_candidate(query_raw: str, query_norm: str, query_tokens: list[str], cand: Candidate) -> int | None:
+def _score_candidate(
+    query_raw: str, query_norm: str, query_tokens: list[str], cand: Candidate
+) -> int | None:
     """Return lower rank number for better match (0 best), or None if no match.
 
     Priority:

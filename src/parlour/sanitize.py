@@ -14,25 +14,24 @@ _ANSI_RE = re.compile(
     r")"
 )
 _CTRL_KEEP_NEWLINE_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
-_CTRL_SINGLE_LINE_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_NEWLINE_RE = re.compile(r"[\r\n]+")
 _SAFE_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 
 def sanitize_text(text: str, *, allow_newlines: bool = True) -> str:
     """Strip ANSI escape sequences and unsafe terminal control characters."""
     cleaned = _ANSI_RE.sub("", text)
+    cleaned = cleaned.replace("\r\n", "\n").replace("\r", "\n")
+    cleaned = _CTRL_KEEP_NEWLINE_RE.sub("", cleaned)
     if allow_newlines:
-        cleaned = cleaned.replace("\r\n", "\n").replace("\r", "\n")
-        return _CTRL_KEEP_NEWLINE_RE.sub("", cleaned)
-    return _CTRL_SINGLE_LINE_RE.sub(" ", cleaned).strip()
+        return cleaned
+    return _NEWLINE_RE.sub(" ", cleaned).strip()
 
 
 def validate_safe_slug(value: str, label: str = "identifier") -> str:
     """Ensure an identifier/slot name is path-safe and contains no traversal."""
     if not _SAFE_SLUG_RE.match(value):
-        raise ValueError(
-            f"Invalid {label} {value!r}: must match ^[a-z0-9][a-z0-9_-]{{0,63}}$"
-        )
+        raise ValueError(f"Invalid {label} {value!r}: must match ^[a-z0-9][a-z0-9_-]{{0,63}}$")
     return value
 
 

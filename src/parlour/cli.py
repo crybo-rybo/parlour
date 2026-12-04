@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -120,7 +121,9 @@ def _run_session(
     while True:
         status = engine.build_status_event()
         if status.active_npc_name:
-            prompt = f"\n[bold magenta]{escape(status.active_npc_name)}[/bold magenta] [dim]>[/dim] "
+            prompt = (
+                f"\n[bold magenta]{escape(status.active_npc_name)}[/bold magenta] [dim]>[/dim] "
+            )
         else:
             prompt = "\n[bold cyan]>[/bold cyan] "
         try:
@@ -138,19 +141,39 @@ def _run_session(
 
 @app.command()
 def play(
-    cartridge: str = typer.Argument(..., help="Path to cartridge.json, cartridge dir, or installed ID."),
-    headless: bool = typer.Option(False, "--headless", help="Read commands from stdin without interactive prompts."),
-    as_json: bool = typer.Option(False, "--json", help="Emit newline-delimited JSON events to stdout."),
-    model: str | None = typer.Option(None, "--model", "-m", help="LLM model name (overrides PARLOUR_MODEL)."),
-    base_url: str | None = typer.Option(None, "--base-url", help="OpenAI-compatible base URL (overrides PARLOUR_BASE_URL)."),
-    api_key: str | None = typer.Option(None, "--api-key", help="API key (overrides PARLOUR_API_KEY)."),
-    disable_reasoning: bool | None = typer.Option(
-        None,
-        "--disable-reasoning/--enable-reasoning",
-        help="Send reasoning_effort='none' for thinking models like qwen3.",
-    ),
-    save_dir: Path | None = typer.Option(None, "--save-dir", help="Custom save directory."),
-    allow_invalid: bool = typer.Option(False, "--allow-invalid", help="Skip pre-play validation."),
+    cartridge: Annotated[
+        str, typer.Argument(help="Path to cartridge.json, cartridge dir, or installed ID.")
+    ],
+    headless: Annotated[
+        bool,
+        typer.Option("--headless", help="Read commands from stdin without interactive prompts."),
+    ] = False,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Emit newline-delimited JSON events to stdout.")
+    ] = False,
+    model: Annotated[
+        str | None, typer.Option("--model", "-m", help="LLM model name (overrides PARLOUR_MODEL).")
+    ] = None,
+    base_url: Annotated[
+        str | None,
+        typer.Option("--base-url", help="OpenAI-compatible base URL (overrides PARLOUR_BASE_URL)."),
+    ] = None,
+    api_key: Annotated[
+        str | None, typer.Option("--api-key", help="API key (overrides PARLOUR_API_KEY).")
+    ] = None,
+    disable_reasoning: Annotated[
+        bool | None,
+        typer.Option(
+            "--disable-reasoning/--enable-reasoning",
+            help="Send reasoning_effort='none' for thinking models like qwen3.",
+        ),
+    ] = None,
+    save_dir: Annotated[
+        Path | None, typer.Option("--save-dir", help="Custom save directory.")
+    ] = None,
+    allow_invalid: Annotated[
+        bool, typer.Option("--allow-invalid", help="Skip pre-play validation.")
+    ] = False,
 ) -> None:
     """Play a Parlour cartridge interactively or in headless JSON mode."""
     _run_session(
@@ -168,18 +191,28 @@ def play(
 
 @app.command()
 def run(
-    cartridge: str = typer.Argument(..., help="Installed cartridge ID or path."),
-    headless: bool = typer.Option(False, "--headless", help="Read commands from stdin without prompts."),
-    as_json: bool = typer.Option(False, "--json", help="Emit newline-delimited JSON events."),
-    model: str | None = typer.Option(None, "--model", "-m", help="LLM model name."),
-    base_url: str | None = typer.Option(None, "--base-url", help="OpenAI-compatible base URL."),
-    api_key: str | None = typer.Option(None, "--api-key", help="API key."),
-    disable_reasoning: bool | None = typer.Option(
-        None,
-        "--disable-reasoning/--enable-reasoning",
-        help="Send reasoning_effort='none' for thinking models.",
-    ),
-    save_dir: Path | None = typer.Option(None, "--save-dir", help="Custom save directory."),
+    cartridge: Annotated[str, typer.Argument(help="Installed cartridge ID or path.")],
+    headless: Annotated[
+        bool, typer.Option("--headless", help="Read commands from stdin without prompts.")
+    ] = False,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Emit newline-delimited JSON events.")
+    ] = False,
+    model: Annotated[str | None, typer.Option("--model", "-m", help="LLM model name.")] = None,
+    base_url: Annotated[
+        str | None, typer.Option("--base-url", help="OpenAI-compatible base URL.")
+    ] = None,
+    api_key: Annotated[str | None, typer.Option("--api-key", help="API key.")] = None,
+    disable_reasoning: Annotated[
+        bool | None,
+        typer.Option(
+            "--disable-reasoning/--enable-reasoning",
+            help="Send reasoning_effort='none' for thinking models.",
+        ),
+    ] = None,
+    save_dir: Annotated[
+        Path | None, typer.Option("--save-dir", help="Custom save directory.")
+    ] = None,
 ) -> None:
     """Alias for 'parlour play' targeting installed cartridges or paths."""
     _run_session(

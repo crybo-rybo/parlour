@@ -423,7 +423,9 @@ class GameEngine:
                 return [NarrationEvent(text="Go where?", style="error")], False
             direction = self._resolve_exit_direction(rest)
             if direction is None:
-                return [NarrationEvent(text=f"There is no way to go '{rest}' from here.", style="error")], False
+                return [
+                    NarrationEvent(text=f"There is no way to go '{rest}' from here.", style="error")
+                ], False
             return self._cmd_go(direction)
 
         if verb in ("examine", "x", "inspect", "read"):
@@ -444,7 +446,11 @@ class GameEngine:
 
         if verb == "use":
             if not rest:
-                return [NarrationEvent(text="Use what on what? Try: use <item> on <target>", style="error")], False
+                return [
+                    NarrationEvent(
+                        text="Use what on what? Try: use <item> on <target>", style="error"
+                    )
+                ], False
             return self._cmd_use(rest)
 
         if verb in ("talk", "speak", "chat", "question", "ask"):
@@ -452,12 +458,16 @@ class GameEngine:
 
         if verb == "show":
             if not rest:
-                return [NarrationEvent(text="Show what? Try: show <item> [to <person>]", style="error")], False
+                return [
+                    NarrationEvent(text="Show what? Try: show <item> [to <person>]", style="error")
+                ], False
             return self._cmd_show_or_give(rest, give=False)
 
         if verb == "give":
             if not rest:
-                return [NarrationEvent(text="Give what? Try: give <item> [to <person>]", style="error")], False
+                return [
+                    NarrationEvent(text="Give what? Try: give <item> [to <person>]", style="error")
+                ], False
             return self._cmd_show_or_give(rest, give=True)
 
         return [
@@ -472,7 +482,9 @@ class GameEngine:
     def _cmd_go(self, direction: str) -> tuple[list[GameEvent], bool]:
         res = self.gate.apply(MovePlayer(direction=direction))
         if not res.ok:
-            return [NarrationEvent(text=res.error or "You can't go that way.", style="error")], False
+            return [
+                NarrationEvent(text=res.error or "You can't go that way.", style="error")
+            ], False
         self.gate.apply(AdvanceClock(turns=1))
         return [self.build_room_event()], True
 
@@ -498,17 +510,25 @@ class GameEngine:
 
         for direction, ex in loc.exits.items():
             dest_name = self._locations[ex.to].name
-            lock_note = " It appears to be locked." if self.state.is_exit_locked(loc.id, direction) else ""
+            lock_note = (
+                " It appears to be locked." if self.state.is_exit_locked(loc.id, direction) else ""
+            )
             desc = ex.description or f"A passage leading {direction} toward {dest_name}."
             candidates.append(
-                ("exit", Candidate(direction, direction, (dest_name,)), sanitize_text(desc + lock_note))
+                (
+                    "exit",
+                    Candidate(direction, direction, (dest_name,)),
+                    sanitize_text(desc + lock_note),
+                )
             )
 
         result = match_entity(target, [c[1] for c in candidates])
         if result.is_ambiguous:
             return [NarrationEvent(text=result.disambiguation_prompt(), style="hint")]
         if result.match is None:
-            return [NarrationEvent(text=f"You don't see any '{target}' here to examine.", style="error")]
+            return [
+                NarrationEvent(text=f"You don't see any '{target}' here to examine.", style="error")
+            ]
 
         for _, cand, text in candidates:
             if cand == result.match:
@@ -527,7 +547,9 @@ class GameEngine:
 
         gate_res = self.gate.apply(TakeItem(item_id=res_match.match.id))
         if not gate_res.ok:
-            return [NarrationEvent(text=gate_res.error or "You can't take that.", style="error")], False
+            return [
+                NarrationEvent(text=gate_res.error or "You can't take that.", style="error")
+            ], False
         self.gate.apply(AdvanceClock(turns=1))
         return gate_res.events, True
 
@@ -539,7 +561,9 @@ class GameEngine:
             return [NarrationEvent(text=f"You aren't carrying '{target}'.", style="error")], False
         gate_res = self.gate.apply(DropItem(item_id=res_match.match.id))
         if not gate_res.ok:
-            return [NarrationEvent(text=gate_res.error or "You can't drop that.", style="error")], False
+            return [
+                NarrationEvent(text=gate_res.error or "You can't drop that.", style="error")
+            ], False
         self.gate.apply(AdvanceClock(turns=1))
         return gate_res.events, True
 
@@ -553,7 +577,9 @@ class GameEngine:
         if item_match.is_ambiguous:
             return [NarrationEvent(text=item_match.disambiguation_prompt(), style="hint")], False
         if item_match.match is None:
-            return [NarrationEvent(text=f"You aren't carrying '{item_query}'.", style="error")], False
+            return [
+                NarrationEvent(text=f"You aren't carrying '{item_query}'.", style="error")
+            ], False
 
         item = self._items[item_match.match.id]
         loc = self._locations[self.state.player_location]
@@ -564,7 +590,11 @@ class GameEngine:
             ex = loc.exits[exit_dir]
             if ex.key_item == item.id:
                 if not self.state.is_exit_locked(loc.id, exit_dir):
-                    return [NarrationEvent(text=f"The way {exit_dir} is already unlocked.", style="hint")], False
+                    return [
+                        NarrationEvent(
+                            text=f"The way {exit_dir} is already unlocked.", style="hint"
+                        )
+                    ], False
                 self.gate.apply(SetExitLock(location_id=loc.id, direction=exit_dir, locked=False))
                 self.gate.apply(AdvanceClock(turns=1))
                 dest_name = sanitize_text(self._locations[ex.to].name, allow_newlines=False)
@@ -592,7 +622,9 @@ class GameEngine:
             if self.state.flags.get(req_flag, False) is not req_val:
                 return [NarrationEvent(text="Nothing happens yet.", style="hint")], False
 
-        events: list[GameEvent] = [NarrationEvent(text=sanitize_text(matched_use.message), style="event")]
+        events: list[GameEvent] = [
+            NarrationEvent(text=sanitize_text(matched_use.message), style="event")
+        ]
         for flag, val in matched_use.set_flags.items():
             self.gate.apply(SetFlag(flag=flag, value=val))
         for reveal_iid in matched_use.reveal_items:
@@ -603,7 +635,9 @@ class GameEngine:
             events.extend(res.events)
         for ex_ref in matched_use.unlock_exits:
             self.gate.apply(
-                SetExitLock(location_id=ex_ref.location_id, direction=ex_ref.direction, locked=False)
+                SetExitLock(
+                    location_id=ex_ref.location_id, direction=ex_ref.direction, locked=False
+                )
             )
         if matched_use.consume_item:
             self.gate.apply(ConsumeItem(item_id=item.id))
@@ -660,7 +694,9 @@ class GameEngine:
 
         res = self.gate.apply(StartConversation(npc_id=npc_id))
         if not res.ok:
-            return [NarrationEvent(text=res.error or "Cannot start conversation.", style="error")], False
+            return [
+                NarrationEvent(text=res.error or "Cannot start conversation.", style="error")
+            ], False
         return res.events, False
 
     def _cmd_show_or_give(self, rest: str, *, give: bool) -> tuple[list[GameEvent], bool]:
@@ -669,7 +705,9 @@ class GameEngine:
         if item_match.is_ambiguous:
             return [NarrationEvent(text=item_match.disambiguation_prompt(), style="hint")], False
         if item_match.match is None:
-            return [NarrationEvent(text=f"You aren't carrying '{item_query}'.", style="error")], False
+            return [
+                NarrationEvent(text=f"You aren't carrying '{item_query}'.", style="error")
+            ], False
 
         room_npcs = self.state.npcs_in_location(self.state.player_location)
         if not room_npcs:
@@ -687,7 +725,9 @@ class GameEngine:
             if npc_match.is_ambiguous:
                 return [NarrationEvent(text=npc_match.disambiguation_prompt(), style="hint")], False
             if npc_match.match is None:
-                return [NarrationEvent(text=f"You don't see '{npc_query}' here.", style="error")], False
+                return [
+                    NarrationEvent(text=f"You don't see '{npc_query}' here.", style="error")
+                ], False
             npc_id = npc_match.match.id
 
         if give:
@@ -714,7 +754,9 @@ class GameEngine:
             item_description=sanitize_text(item.examine_text or item.description),
         )
         prompt_text = f"[Shows you {interaction.item_name}]"
-        events.extend(self.responder.respond(self.gate, npc_id, prompt_text, interaction=interaction))
+        events.extend(
+            self.responder.respond(self.gate, npc_id, prompt_text, interaction=interaction)
+        )
         return events, True
 
     def _exec_give(self, item_id: str, npc_id: str) -> tuple[list[GameEvent], bool]:
@@ -725,7 +767,9 @@ class GameEngine:
             events.extend(start_res.events)
         give_res = self.gate.apply(PlayerGiveItem(item_id=item_id, npc_id=npc_id))
         if not give_res.ok:
-            return [NarrationEvent(text=give_res.error or "Cannot give item.", style="error")], False
+            return [
+                NarrationEvent(text=give_res.error or "Cannot give item.", style="error")
+            ], False
         events.extend(give_res.events)
         self.gate.apply(AdvanceClock(turns=1))
         interaction = PlayerInteraction(
@@ -735,7 +779,9 @@ class GameEngine:
             item_description=sanitize_text(item.examine_text or item.description),
         )
         prompt_text = f"[Hands you {interaction.item_name}]"
-        events.extend(self.responder.respond(self.gate, npc_id, prompt_text, interaction=interaction))
+        events.extend(
+            self.responder.respond(self.gate, npc_id, prompt_text, interaction=interaction)
+        )
         return events, True
 
     def _cmd_save(self, slot: str) -> list[GameEvent]:
@@ -802,10 +848,7 @@ class GameEngine:
         return match_entity(query, cands)
 
     def _match_player_item(self, query: str):
-        cands = [
-            Candidate(iid, self._items[iid].name)
-            for iid in self.state.items_held_by_player()
-        ]
+        cands = [Candidate(iid, self._items[iid].name) for iid in self.state.items_held_by_player()]
         return match_entity(query, cands)
 
     def _match_room_npc(self, query: str):

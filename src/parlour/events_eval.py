@@ -128,9 +128,7 @@ def evaluate_events(
                 case MoveNpcAction(npc_id=npc_id, location_id=location_id):
                     res = gate.apply(MoveNpc(npc_id=npc_id, location_id=location_id))
                     emitted.extend(res.events)
-                case SpawnItemAction(
-                    item_id=item_id, owner_type=owner_type, owner_id=owner_id
-                ):
+                case SpawnItemAction(item_id=item_id, owner_type=owner_type, owner_id=owner_id):
                     res = gate.apply(
                         SpawnItem(item_id=item_id, owner_type=owner_type, owner_id=owner_id)
                     )
@@ -148,9 +146,7 @@ def evaluate_events(
                         SetExitLock(location_id=location_id, direction=direction, locked=True)
                     )
                     emitted.extend(res.events)
-                case EndGameAction(
-                    ending_id=ending_id, title=title, text=text, outcome=outcome
-                ):
+                case EndGameAction(ending_id=ending_id, title=title, text=text, outcome=outcome):
                     res = gate.apply(
                         EndGame(
                             ending_id=ending_id,

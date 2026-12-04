@@ -114,7 +114,9 @@ def validate_cartridge(cartridge: Cartridge) -> ValidationReport:
         seen: set[str] = set()
         for idx, obj in enumerate(objs):
             if obj.id in seen:
-                add_error("duplicate_id", f"{section}[{idx}].id", f"Duplicate {section} id {obj.id!r}")
+                add_error(
+                    "duplicate_id", f"{section}[{idx}].id", f"Duplicate {section} id {obj.id!r}"
+                )
             seen.add(obj.id)
         return seen
 
@@ -206,7 +208,9 @@ def validate_cartridge(cartridge: Cartridge) -> ValidationReport:
     for npc in cartridge.npcs:
         np = f"npcs.{npc.id}"
         if npc.start_location not in loc_ids:
-            add_error("dangling_ref", f"{np}.start_location", f"Unknown location {npc.start_location!r}")
+            add_error(
+                "dangling_ref", f"{np}.start_location", f"Unknown location {npc.start_location!r}"
+            )
         known_set = set(npc.known_facts)
         for fid in npc.known_facts:
             if fid not in fact_ids:
@@ -217,10 +221,14 @@ def validate_cartridge(cartridge: Cartridge) -> ValidationReport:
         tp = npc.tool_policy
         for iid in tp.allowed_items:
             if iid not in item_ids:
-                add_error("dangling_ref", f"{np}.tool_policy.allowed_items", f"Unknown item {iid!r}")
+                add_error(
+                    "dangling_ref", f"{np}.tool_policy.allowed_items", f"Unknown item {iid!r}"
+                )
         for fid in tp.allowed_facts:
             if fid not in fact_ids:
-                add_error("dangling_ref", f"{np}.tool_policy.allowed_facts", f"Unknown fact {fid!r}")
+                add_error(
+                    "dangling_ref", f"{np}.tool_policy.allowed_facts", f"Unknown fact {fid!r}"
+                )
             elif fid not in known_set:
                 add_error(
                     "unowned_allowed_fact",
@@ -231,7 +239,9 @@ def validate_cartridge(cartridge: Cartridge) -> ValidationReport:
                 facts_revealable.add(fid)
         for flag in tp.allowed_flags:
             if flag not in flag_ids:
-                add_error("dangling_ref", f"{np}.tool_policy.allowed_flags", f"Unknown flag {flag!r}")
+                add_error(
+                    "dangling_ref", f"{np}.tool_policy.allowed_flags", f"Unknown flag {flag!r}"
+                )
             else:
                 flags_written.add(flag)
         for lid in tp.allowed_locations:
@@ -318,8 +328,9 @@ def validate_cartridge(cartridge: Cartridge) -> ValidationReport:
                         add_error("dangling_ref", ap, f"Unknown item {iid!r}")
                     else:
                         items_revealed.add(iid)
-                case UnlockExitAction(location_id=lid, direction=direction) | LockExitAction(
-                    location_id=lid, direction=direction
+                case (
+                    UnlockExitAction(location_id=lid, direction=direction)
+                    | LockExitAction(location_id=lid, direction=direction)
                 ):
                     target_loc = loc_map.get(lid)
                     if target_loc is None or direction not in target_loc.exits:
