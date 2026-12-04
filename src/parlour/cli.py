@@ -8,6 +8,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from parlour.engine import GameEngine, NpcResponder, StubNpcResponder
@@ -119,7 +120,7 @@ def _run_session(
     while True:
         status = engine.build_status_event()
         if status.active_npc_name:
-            prompt = f"\n[bold magenta]{status.active_npc_name}[/bold magenta] [dim]>[/dim] "
+            prompt = f"\n[bold magenta]{escape(status.active_npc_name)}[/bold magenta] [dim]>[/dim] "
         else:
             prompt = "\n[bold cyan]>[/bold cyan] "
         try:

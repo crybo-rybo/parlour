@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.rule import Rule
 from rich.text import Text
@@ -47,7 +48,7 @@ class RichRenderer:
         self.console.print(
             Panel(
                 header,
-                subtitle=f"[dim]{subtitle}[/dim]",
+                subtitle=f"[dim]{escape(subtitle)}[/dim]",
                 border_style="bright_black",
                 padding=(0, 2),
             )
@@ -84,30 +85,32 @@ class RichRenderer:
         self.console.print()
         self.console.print(
             Rule(
-                title=f"[bold cyan]{ev.name}[/bold cyan]  [dim]({meta})[/dim]",
+                title=f"[bold cyan]{escape(ev.name)}[/bold cyan]  [dim]({escape(meta)})[/dim]",
                 style="bright_black",
                 align="left",
             )
         )
-        self.console.print(ev.description)
+        self.console.print(ev.description, markup=False)
 
         if ev.items:
-            names = ", ".join(f"[yellow]{it.name}[/yellow]" for it in ev.items)
+            names = ", ".join(f"[yellow]{escape(it.name)}[/yellow]" for it in ev.items)
             self.console.print(f"[dim]You notice:[/dim] {names}")
 
         if ev.npcs:
             parts = [
-                f"[bold magenta]{n.name}[/bold magenta] [dim]({n.role}, {n.mood})[/dim]"
+                f"[bold magenta]{escape(n.name)}[/bold magenta] [dim]({escape(n.role)}, {escape(n.mood)})[/dim]"
                 for n in ev.npcs
             ]
-            self.console.print(f"[dim]Present:[/dim] " + ", ".join(parts))
+            self.console.print("[dim]Present:[/dim] " + ", ".join(parts))
 
         if ev.exits:
             ex_parts = []
             for ex in ev.exits:
-                lock = " [red][locked][/red]" if ex.locked else ""
-                ex_parts.append(f"[bold]{ex.direction}[/bold] -> {ex.to_name}{lock}")
-            self.console.print(f"[dim]Exits:[/dim] " + "  |  ".join(ex_parts))
+                lock = r" [red]\[locked][/red]" if ex.locked else ""
+                ex_parts.append(
+                    f"[bold]{escape(ex.direction)}[/bold] -> {escape(ex.to_name)}{lock}"
+                )
+            self.console.print("[dim]Exits:[/dim] " + "  |  ".join(ex_parts))
 
     def _render_narration(self, ev: NarrationEvent) -> None:
         style_map = {
@@ -119,20 +122,20 @@ class RichRenderer:
             "error": "bold red",
         }
         style = style_map.get(ev.style, "")
-        self.console.print(ev.text, style=style)
+        self.console.print(ev.text, style=style, markup=False)
 
     def _render_dialogue(self, ev: DialogueEvent) -> None:
         stub_badge = " [dim](stub)[/dim]" if ev.is_stub else ""
         self.console.print()
         self.console.print(
-            f"[bold magenta]{ev.npc_name}[/bold magenta] [dim]({ev.mood})[/dim]{stub_badge}:"
+            f"[bold magenta]{escape(ev.npc_name)}[/bold magenta] [dim]({escape(ev.mood)})[/dim]{stub_badge}:"
         )
-        self.console.print(f"  \"{ev.text}\"", style="white")
+        self.console.print(f'  "{ev.text}"', style="white", markup=False)
 
     def _render_clue(self, ev: ClueRevealedEvent) -> None:
         self.console.print(
             Panel(
-                f"[bold green]Clue recorded:[/bold green] {ev.summary}",
+                f"[bold green]Clue recorded:[/bold green] {escape(ev.summary)}",
                 border_style="green",
                 padding=(0, 1),
             )
@@ -144,7 +147,9 @@ class RichRenderer:
             return
         self.console.print("[bold]Inventory:[/bold]")
         for item in ev.items:
-            self.console.print(f"  • [yellow]{item.name}[/yellow] — [dim]{item.description}[/dim]")
+            self.console.print(
+                f"  • [yellow]{escape(item.name)}[/yellow] — [dim]{escape(item.description)}[/dim]"
+            )
 
     def _render_notes(self, ev: NotesEvent) -> None:
         if not ev.facts:
@@ -152,20 +157,20 @@ class RichRenderer:
             return
         self.console.print("[bold]Case Notes:[/bold]")
         for idx, fact in enumerate(ev.facts, start=1):
-            self.console.print(f"  {idx}. [green]{fact.summary}[/green]")
+            self.console.print(f"  {idx}. [green]{escape(fact.summary)}[/green]")
 
     def _render_conversation(self, ev: ConversationEvent) -> None:
         if ev.status == "started":
             self.console.print(
                 Rule(
-                    title=f"[magenta]Talking with {ev.npc_name}[/magenta] [dim](say 'bye' to leave)[/dim]",
+                    title=f"[magenta]Talking with {escape(ev.npc_name)}[/magenta] [dim](say 'bye' to leave)[/dim]",
                     style="magenta",
                 )
             )
         else:
             self.console.print(
                 Rule(
-                    title=f"[dim]Conversation with {ev.npc_name} ended[/dim]",
+                    title=f"[dim]Conversation with {escape(ev.npc_name)} ended[/dim]",
                     style="bright_black",
                 )
             )
@@ -175,8 +180,8 @@ class RichRenderer:
         self.console.print()
         self.console.print(
             Panel(
-                f"{ev.text}",
-                title=f"[bold]{ev.title}[/bold] ({ev.outcome.upper()})",
+                escape(ev.text),
+                title=f"[bold]{escape(ev.title)}[/bold] ({ev.outcome.upper()})",
                 border_style=border,
                 padding=(1, 2),
             )

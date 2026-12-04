@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "id": "the-velvet-ledger",
+  "title": "The Velvet Ledger",
+  "author": "Parlour",
+  "version": "1.0.0",
+  "synopsis": "A stormbound auction house, a missing provenance ledger, and three people with something to hide before the 23:00 viewing.",
+  "intro": "Rain hammers the tall glass of Ashcroft Auction House. Fifteen minutes ago, the Velvet Ledger—the only provenance book proving tonight's centerpiece Rembrandt is a counterfeit—vanished from the locked Vault Study. The doors are bolted until the storm passes. Recover the ledger and uncover the culprit before the 23:00 viewing begins.",
+  "config": {
+    "start_location": "foyer",
+    "clock": {
+      "start": "21:00",
+      "minutes_per_turn": 5,
+      "phases": [
+        { "name": "storm_breaks", "start": "21:00" },
+        { "name": "late_hour", "start": "22:00" },
+        { "name": "viewing_bell", "start": "23:00" }
+      ]
+    },
+    "max_turns": 25,
+    "player_name": "Investigator",
+    "max_trust_delta": 20
+  },
+  "locations": [
+    {
+      "id": "foyer",
+      "name": "Grand Foyer",
+      "description": "Black-and-white marble tiles glisten beneath a brass chandelier. Rain streaks the bolted entrance doors. A curved mahogany reception desk sits beside the broad archways leading deeper into the auction house.",
+      "exits": {
+        "north": {
+          "to": "gallery",
+          "description": "Double oak doors open onto the Viewing Gallery."
+        },
+        "east": {
+          "to": "parlour",
+          "description": "Heavy crimson curtains frame the Velvet Parlour."
+        },
+        "west": {
+          "to": "coatroom",
+          "description": "A narrow paneled door leads to the Staff Coatroom."
+        }
+      },
+      "details": {
+        "chandelier": "Gas-style electric bulbs flicker softly whenever thunder rolls overhead.",
+        "reception desk": "The guest log shows only three people entered the house before the storm: Arthur Brennan, Lady Clara Vance, and Steward Thomas Hale."
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Viewing Gallery",
+      "description": "Spotlit easels line velvet-draped walls. At the center hangs the contested Rembrandt portrait, its varnish still faintly luminous. To the north stands the heavy ironbound door of the Vault Study.",
+      "exits": {
+        "south": {
+          "to": "foyer",
+          "description": "The archway back to the Grand Foyer."
+        },
+        "north": {
+          "to": "study",
+          "description": "A reinforced walnut door leading into the Vault Study.",
+          "locked": true,
+          "key_item": "brass_study_key",
+          "locked_message": "The Vault Study door is deadbolted. You'll need Steward Hale's cooperation or the brass study key."
+        }
+      },
+      "details": {
+        "rembrandt": "A brooding merchant portrait. Up close, a hairline brushstroke near the collar looks oddly fresh beneath the aged craquelure.",
+        "study door": "Heavy walnut with a freshly scratched brass keyhole—someone fumbled here in haste."
+      }
+    },
+    {
+      "id": "parlour",
+      "name": "Velvet Parlour",
+      "description": "A warm, hushed salon smelling of cedar smoke and bergamot tea. Deep armchairs cluster around a low marble hearth while rain drums against the tall bay window.",
+      "exits": {
+        "west": {
+          "to": "foyer",
+          "description": "Crimson curtains parting back to the Grand Foyer."
+        }
+      },
+      "details": {
+        "hearth": "White ash crumbles around the charred corner of a heavy cream envelope.",
+        "tea service": "Two porcelain cups—one untouched, one stained with dark Earl Grey and a smear of crimson wax on the saucer."
+      }
+    },
+    {
+      "id": "coatroom",
+      "name": "Staff Coatroom",
+      "description": "Cedar hooks line a cramped hallway smelling of wet wool and linseed oil. Dripping umbrellas lean in a brass stand beside a wooden coat rack.",
+      "exits": {
+        "east": {
+          "to": "foyer",
+          "description": "The paneled door back to the Grand Foyer."
+        }
+      },
+      "details": {
+        "coat rack": "Three storm cloaks hang here. One deep-emerald cloak reeks faintly of turpentine, and a stiff paper edge bulges behind a stitched seam in its inner lining.",
+        "umbrella stand": "Two black umbrellas and a silver-tipped walking cane."
+      }
+    },
+    {
+      "id": "study",
+      "name": "Vault Study",
+      "description": "Cedar bookshelves surround a massive mahogany desk beneath a green glass banker's lamp. The velvet-lined lectern where the ledger normally rests sits conspicuously empty.",
+      "exits": {
+        "south": {
+          "to": "gallery",
+          "description": "The walnut door back into the Viewing Gallery."
+        }
+      },
+      "details": {
+        "mahogany desk": "Brass-handled drawers stand slightly ajar. Along the left side, a thin decorative trim panel has a hairline gap—wide enough for a slender blade to pry open.",
+        "lectern": "An indentation in the burgundy velvet marks where a thick folio rested only minutes ago."
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "wax_seal_fragment",
+      "name": "crimson wax seal fragment",
+      "description": "Half of a freshly snapped crimson wax seal lying near the study threshold.",
+      "examine_text": "The crimson wax bears half of a winged-stag crest—the exact mark of the Vance estate—and still feels faintly tacky, as if broken within the hour.",
+      "owner_type": "location",
+      "owner_id": "gallery",
+      "portable": true,
+      "hidden": false,
+      "use_targets": [
+        {
+          "target": "hale",
+          "message": "You hold the broken Vance wax seal under the chandelier for Steward Hale. His jaw tightens. 'That came from the study threshold? Very well—I cannot keep the Vault Study sealed if evidence is already outside it.'",
+          "set_flags": {
+            "hale_convinced": true
+          },
+          "reveal_facts": [
+            "clara_seal_at_door"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silver_letter_opener",
+      "name": "silver letter opener",
+      "description": "A slender, monogrammed silver blade resting on the coatroom shelf.",
+      "examine_text": "Thin, rigid silver engraved with 'A.A.H.'—sharp enough to unpick loose stitching or slip into a narrow wooden seam.",
+      "owner_type": "location",
+      "owner_id": "coatroom",
+      "portable": true,
+      "hidden": false,
+      "use_targets": [
+        {
+          "target": "coat rack",
+          "required_location": "coatroom",
+          "message": "You carefully slip the silver blade under the loose stitching of the emerald cloak's lining. A folded receipt slides out onto the floorboards!",
+          "reveal_items": [
+            "turpentine_receipt"
+          ],
+          "reveal_facts": [
+            "clara_bought_solvents"
+          ]
+        },
+        {
+          "target": "mahogany desk",
+          "required_location": "study",
+          "message": "You wedge the silver letter opener into the hairline seam of the mahogany desk. A spring clicks, and a narrow hidden compartment swings open—revealing the missing Velvet Ledger!",
+          "reveal_items": [
+            "velvet_ledger"
+          ],
+          "set_flags": {
+            "ledger_found": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "turpentine_receipt",
+      "name": "restorer's solvent receipt",
+      "description": "A folded chemist's receipt stained with faint amber oil.",
+      "examine_text": "Dated yesterday and billed to 'C. Vance': two vials of archival turpentine and aged dammar varnish—exact materials used to touch up and disguise a fresh forgery.",
+      "owner_type": "location",
+      "owner_id": "coatroom",
+      "portable": true,
+      "hidden": true,
+      "use_targets": [
+        {
+          "target": "brennan",
+          "message": "Arthur Brennan's spectacles slip down his nose as he reads the receipt. 'Archival dammar varnish... billed to Lady Clara yesterday? Then I wasn't imagining the smell in the gallery at half-past eight!'",
+          "reveal_facts": [
+            "brennan_saw_clara_in_gallery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brass_study_key",
+      "name": "brass study key",
+      "description": "A heavy brass deadbolt key tagged 'Vault Study'.",
+      "examine_text": "Old brass worn bright along the teeth. It opens the Vault Study door off the Viewing Gallery.",
+      "owner_type": "npc",
+      "owner_id": "hale",
+      "portable": true,
+      "hidden": false
+    },
+    {
+      "id": "velvet_ledger",
+      "name": "the Velvet Ledger",
+      "description": "A thick folio bound in deep burgundy velvet with brass clasps.",
+      "examine_text": "Inside, crisp archival entries trace the Rembrandt to a 1924 workshop in Antwerp—not 17th-century Amsterdam. A fresh margin note in pencil reads: 'Vance family consignment—do not auction before board review.'",
+      "owner_type": "location",
+      "owner_id": "study",
+      "portable": true,
+      "hidden": true,
+      "use_targets": [
+        {
+          "target": "clara",
+          "message": "You lay the Velvet Ledger squarely across the tea table in front of Lady Clara. The colour drains from her face as she sees the open 1924 provenance page.",
+          "set_flags": {
+            "clara_confronted": true
+          }
+        },
+        {
+          "target": "hale",
+          "message": "You place the Velvet Ledger into Steward Hale's gloved hands. He lets out a long, steady breath. 'The house's reputation is saved—even if the scandal stays behind closed doors.'",
+          "set_flags": {
+            "ledger_returned_quietly": true
+          }
+        }
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "hale",
+      "name": "Thomas Hale",
+      "role": "Chief Steward",
+      "description": "A tall, silver-haired man in a charcoal waistcoat who watches the foyer with practiced stillness.",
+      "start_location": "foyer",
+      "personality": "Formal, protective of Ashcroft Auction House's reputation, skeptical of wild accusations, deeply respectful of concrete evidence.",
+      "backstory": "Hale has managed Ashcroft House for thirty years. He locked the Vault Study at 20:45 after Arthur Brennan stepped out, and keeps the spare brass study key in his waistcoat pocket. He suspects the missing ledger threatens a catastrophic scandal for the Vance family consignment.",
+      "goals": [
+        "Protect the auction house from needless scandal.",
+        "Only unlock the Vault Study or hand over the brass key once shown solid evidence or given a persuasive reason.",
+        "Ensure the Velvet Ledger is recovered before 23:00."
+      ],
+      "speech_style": "Measured, crisp British understatement.",
+      "mood": "guarded",
+      "trust": 35,
+      "secret": "At 20:50 you saw Lady Clara slip out of the gallery wiping red wax from her gloves, though you told yourself it was merely a sealed letter.",
+      "trust_reveal_threshold": 65,
+      "known_facts": [
+        "clara_had_motive",
+        "clara_seal_at_door"
+      ],
+      "stub_responses": [
+        "Ashcroft House prides itself on discretion. Bring me solid proof from the gallery before asking me to unbolt the Vault Study.",
+        "I keep the spare brass key strictly by house protocol. Show me why the study must be opened.",
+        "The viewing bell rings at 23:00. Whatever happened tonight, we must settle it cleanly before then."
+      ],
+      "tool_policy": {
+        "allowed_tools": [
+          "say",
+          "give_item",
+          "update_mood",
+          "update_trust",
+          "reveal_knowledge",
+          "remember",
+          "set_flag"
+        ],
+        "allowed_items": [
+          "brass_study_key"
+        ],
+        "allowed_facts": [
+          "clara_had_motive"
+        ],
+        "allowed_flags": [
+          "hale_convinced"
+        ]
+      }
+    },
+    {
+      "id": "brennan",
+      "name": "Arthur Brennan",
+      "role": "Head Archivist",
+      "description": "A slight, ink-stained scholar pacing anxiously beneath the gallery spotlights, adjusting his wire-rimmed spectacles.",
+      "start_location": "gallery",
+      "personality": "Fussy, earnest, terrified of being blamed for the theft, eager to clear his name once he feels safe.",
+      "backstory": "Brennan discovered yesterday that the Vance family's Rembrandt is a clever 1924 forgery and penciled a warning into the Velvet Ledger. Tonight at 20:45 he stepped out for five minutes; when he returned, the study was locked and the ledger gone. He noticed a sharp smell of turpentine in the gallery earlier.",
+      "goals": [
+        "Prove he did not steal the Velvet Ledger.",
+        "Protect the scholarly integrity of the auction catalog.",
+        "Share what he knows about the forgery once reassured he is not the prime suspect."
+      ],
+      "speech_style": "Quick, precise, slightly breathless.",
+      "mood": "anxious",
+      "trust": 45,
+      "secret": "In panic after noticing the ledger gone, you noticed the mahogany desk in the study has a hidden spring compartment along its left trim—the former director used it to hide sensitive folios.",
+      "trust_reveal_threshold": 65,
+      "known_facts": [
+        "ledger_proves_forgery",
+        "brennan_saw_clara_in_gallery"
+      ],
+      "stub_responses": [
+        "I swear on my fellowship I left the ledger on the lectern at 20:45! Someone must have been in the gallery right after me.",
+        "There was an unmistakable whiff of turpentine near the painting earlier—far too fresh for an old master.",
+        "If you can find out who brought restoration solvents into this house, we'll know who feared the ledger's contents."
+      ],
+      "tool_policy": {
+        "allowed_tools": [
+          "say",
+          "update_mood",
+          "update_trust",
+          "reveal_knowledge",
+          "remember"
+        ],
+        "allowed_facts": [
+          "ledger_proves_forgery",
+          "brennan_saw_clara_in_gallery"
+        ]
+      }
+    },
+    {
+      "id": "clara",
+      "name": "Lady Clara Vance",
+      "role": "Art Patron & Consignor",
+      "description": "A poised woman in an emerald silk dress warming her hands near the parlour hearth, a heavy gold signet ring turning slowly on her thumb.",
+      "start_location": "parlour",
+      "personality": "Charming, razor-sharp, deflective under light questioning, but cracks when cornered with both the ledger and physical evidence.",
+      "backstory": "Clara consigned her late father's prized Rembrandt to pay off crippling estate debts. When she learned Brennan had uncovered its 1924 origin in the Velvet Ledger, she touched up the fresh craquelure yesterday with archival varnish and slipped into the Vault Study at 20:48, hiding the ledger inside the desk's secret compartment before ducking out—accidentally snapping her wax-sealed envelope at the door.",
+      "goals": [
+        "Ensure tonight's auction proceeds without the ledger surfacing.",
+        "Deflect suspicion onto Brennan's carelessness.",
+        "Only confess if confronted directly with the Velvet Ledger and undeniable proof."
+      ],
+      "speech_style": "Cool, aristocratic, wry.",
+      "mood": "composed",
+      "trust": 30,
+      "secret": "You hid the Velvet Ledger in the mahogany desk's hidden compartment yourself, planning to retrieve and burn it once the storm cleared.",
+      "trust_reveal_threshold": 80,
+      "known_facts": [
+        "clara_confession_fact"
+      ],
+      "stub_responses": [
+        "How melodramatic. Archivist Brennan misplaces his spectacles twice a week—must we turn a misplaced book into an inquest?",
+        "I have been in this parlour sipping tea since the thunder began. Surely you have better places to pry.",
+        "Unless you are holding that tedious velvet book in your own hands, Investigator, I suggest we drop the subject."
+      ],
+      "tool_policy": {
+        "allowed_tools": [
+          "say",
+          "update_mood",
+          "update_trust",
+          "reveal_knowledge",
+          "remember",
+          "set_flag"
+        ],
+        "allowed_facts": [
+          "clara_confession_fact"
+        ],
+        "allowed_flags": [
+          "clara_confronted"
+        ]
+      }
+    }
+  ],
+  "facts": [
+    {
+      "id": "clara_had_motive",
+      "summary": "The Vance estate is deeply in debt and depends entirely on tonight's Rembrandt sale.",
+      "detail": "Steward Hale privately knows Lady Clara mortgaged her estate against the expected hammer price."
+    },
+    {
+      "id": "clara_seal_at_door",
+      "summary": "A freshly broken crimson wax seal with the Vance crest was found outside the locked Vault Study.",
+      "detail": "Someone bearing the Vance signet was at the study threshold within the hour."
+    },
+    {
+      "id": "clara_bought_solvents",
+      "summary": "Lady Clara purchased archival turpentine and dammar varnish yesterday—materials for disguising a fresh forgery.",
+      "detail": "A chemist's receipt billed to C. Vance was sewn inside the emerald cloak in the coatroom."
+    },
+    {
+      "id": "ledger_proves_forgery",
+      "summary": "The Velvet Ledger proves the Rembrandt is a 1924 Antwerp counterfeit, not an original.",
+      "detail": "Arthur Brennan documented the discrepancy yesterday and flagged it for board review."
+    },
+    {
+      "id": "brennan_saw_clara_in_gallery",
+      "summary": "Brennan smelled fresh turpentine in the gallery shortly after Lady Clara lingered near the painting.",
+      "detail": "This places Clara directly beside the painting and the study door before 20:50."
+    },
+    {
+      "id": "clara_confession_fact",
+      "summary": "Lady Clara admitted hiding the Velvet Ledger inside the Vault Study's mahogany desk to save the auction.",
+      "detail": "Cornered with the ledger, Clara confessed to trying to delay the board review until after the sale."
+    }
+  ],
+  "flags": {
+    "hale_convinced": false,
+    "ledger_found": false,
+    "clara_confronted": false,
+    "ledger_returned_quietly": false
+  },
+  "events": [
+    {
+      "id": "e01_hale_unlocks_study",
+      "once": true,
+      "conditions": [
+        { "type": "flag_set", "flag": "hale_convinced", "value": true }
+      ],
+      "actions": [
+        { "type": "unlock_exit", "location_id": "gallery", "direction": "north" },
+        {
+          "type": "narrate",
+          "text": "Steward Hale strides briefly into the Viewing Gallery, turns his heavy brass key in the Vault Study deadbolt, and returns to the foyer. The Vault Study is now unlocked."
+        }
+      ]
+    },
+    {
+      "id": "e02_storm_bell_warning",
+      "once": true,
+      "conditions": [
+        { "type": "clock_is", "value": "late_hour" }
+      ],
+      "actions": [
+        {
+          "type": "narrate",
+          "text": "A deep hall clock chimes 22:00. Only one hour remains before the private viewing bell rings."
+        }
+      ]
+    },
+    {
+      "id": "e03_ledger_found_note",
+      "once": true,
+      "conditions": [
+        { "type": "flag_set", "flag": "ledger_found", "value": true }
+      ],
+      "actions": [
+        {
+          "type": "narrate",
+          "text": "The burgundy folio lies exposed in the secret compartment—take it and decide whether to confront Lady Clara or return it quietly to Steward Hale."
+        }
+      ]
+    },
+    {
+      "id": "e04_ending_expose_clara",
+      "once": true,
+      "conditions": [
+        { "type": "flag_set", "flag": "clara_confronted", "value": true },
+        { "type": "item_in_player_inv", "item_id": "velvet_ledger", "value": true }
+      ],
+      "actions": [
+        {
+          "type": "end_game",
+          "ending_id": "full_truth",
+          "title": "The Forgery Exposed",
+          "text": "Cornered with the Velvet Ledger, Lady Clara's composure finally shatters. She admits to concealing the folio in the study desk to save her family's crumbling fortune. Steward Hale halts the 23:00 viewing and summons the board; Arthur Brennan's name—and the truth—are vindicated.",
+          "outcome": "victory"
+        }
+      ]
+    },
+    {
+      "id": "e05_ending_quiet_return",
+      "once": true,
+      "conditions": [
+        { "type": "flag_set", "flag": "ledger_returned_quietly", "value": true }
+      ],
+      "actions": [
+        {
+          "type": "end_game",
+          "ending_id": "quiet_recovery",
+          "title": "A Quiet Settlement",
+          "text": "Steward Hale locks the Velvet Ledger away and quietly withdraws the Rembrandt from tonight's catalog citing 'lighting repairs.' The forgery is stopped, yet Lady Clara slips into the rain uncharged—and the house keeps its secrets.",
+          "outcome": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "e06_ending_viewing_begins",
+      "once": true,
+      "conditions": [
+        { "type": "turn_ge", "value": 24 }
+      ],
+      "actions": [
+        {
+          "type": "end_game",
+          "ending_id": "too_late",
+          "title": "The Hammer Falls",
+          "text": "The 23:00 viewing bell tolls through Ashcroft House. Without the Velvet Ledger in hand, the doors swing open to eager collectors—and the counterfeit Rembrandt goes to auction unchallenged.",
+          "outcome": "defeat"
+        }
+      ]
+    }
+  ]
+}
