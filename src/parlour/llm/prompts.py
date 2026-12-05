@@ -35,6 +35,7 @@ def build_system_prompt(cartridge: Cartridge, npc: NpcDef) -> str:
 
     lines: list[str] = [
         f"You are {npc.name}, {npc.role} in '{cartridge.title}'.",
+        f"You are speaking directly with {cartridge.config.player_name} (never confuse them with other characters).",
         "",
         "## Character",
         f"- Personality: {npc.personality}",
@@ -50,7 +51,8 @@ def build_system_prompt(cartridge: Cartridge, npc: NpcDef) -> str:
     lines.append("## Knowledge")
     if revealable:
         lines.append(
-            "Facts you know and MAY formally reveal using reveal_knowledge (use the exact [fact_id]):"
+            "Facts you know and can formally record with `reveal_knowledge` "
+            '(pass the bare ID string WITHOUT square brackets, e.g. `"fact_id"`):'
         )
         for fid in revealable:
             f = fact_map[fid]
@@ -60,43 +62,64 @@ def build_system_prompt(cartridge: Cartridge, npc: NpcDef) -> str:
         lines.append("You have no facts you are permitted to formally record via reveal_knowledge.")
 
     if private:
-        lines.append(
-            "Private knowledge (you know this, but NEVER call reveal_knowledge on these IDs):"
-        )
+        lines.append("Private knowledge (you know this, but NEVER call reveal_knowledge on these):")
         for fid in private:
             f = fact_map[fid]
             detail = f" — {f.detail}" if f.detail else ""
             lines.append(f"  - {f.summary}{detail}")
 
-    lines.append("")
-    lines.append("## Allowed Tool Scopes (use exact [id] values)")
-    lines.append(f"- Tools available: {', '.join(tp.allowed_tools)}")
+    scope_lines: list[str] = []
     if tp.allowed_items:
         items_str = ", ".join(
             f"[{iid}] {item_map[iid].name}" for iid in tp.allowed_items if iid in item_map
         )
-        lines.append(f"- Allowed items: {items_str}")
+        scope_lines.append(f"- Allowed items: {items_str}")
     if tp.allowed_facts:
-        lines.append(f"- Allowed facts: {', '.join(f'[{fid}]' for fid in tp.allowed_facts)}")
+        scope_lines.append(f"- Allowed facts: {', '.join(f'[{fid}]' for fid in tp.allowed_facts)}")
     if tp.allowed_flags:
-        lines.append(f"- Allowed flags: {', '.join(f'[{fl}]' for fl in tp.allowed_flags)}")
+        scope_lines.append(f"- Allowed flags: {', '.join(f'[{fl}]' for fl in tp.allowed_flags)}")
     if tp.allowed_locations:
         locs_str = ", ".join(
             f"[{lid}] {loc_map[lid].name}" for lid in tp.allowed_locations if lid in loc_map
         )
-        lines.append(f"- Allowed locations: {locs_str}")
+        scope_lines.append(f"- Allowed locations: {locs_str}")
+    if scope_lines:
+        lines.append("")
+        lines.append("## Allowed Tool Scopes (pass bare IDs without brackets)")
+        lines.extend(scope_lines)
 
-    lines.extend(
+    rules = [
+        "",
+        "## Rules",
+        "- Stay strictly in character. Speak concisely (1–4 sentences unless pressed).",
+        "- Never invent new physical items, locations, or formal facts not authored above.",
+        "- Use your function-calling tools for speech (`say`) and state changes. You may call `say` and state tools in the same turn; once `say` succeeds, end your turn without speaking again.",
+        "- Never write function names, commands, or JSON inside your spoken dialogue.",
+        "- When calling any tool that takes an ID (`fact_id`, `item_id`, `flag`, `location_id`), pass ONLY the bare ID string without square brackets.",
+    ]
+    if "reveal_knowledge" in tp.allowed_tools and revealable:
+        rules.append(
+            "- IMPORTANT: Whenever you share or confirm one of your revealable facts in dialogue, you MUST also call `reveal_knowledge` with its bare `fact_id` in that same turn so it is recorded in the player's case notes (skip facts already listed under 'Facts already revealed to player')."
+        )
+    if "update_trust" in tp.allowed_tools:
+        rules.append(
+            "- Call `update_trust` whenever the player's reassurance, empathy, solid evidence, or rudeness/accusations meaningfully shifts your trust (e.g. +10 to +15 for strong evidence or rapport, -10 for hostility)."
+        )
+    if "update_mood" in tp.allowed_tools:
+        rules.append(
+            "- Call `update_mood` when your emotional state noticeably shifts (e.g. anxious -> relieved, guarded -> alarmed)."
+        )
+    if "set_flag" in tp.allowed_tools and tp.allowed_flags:
+        rules.append(
+            "- Call `set_flag` when the player satisfies the narrative condition for one of your allowed flags."
+        )
+    rules.extend(
         [
-            "",
-            "## Rules",
-            "- Stay strictly in character. Speak concisely (1–4 sentences unless pressed).",
-            "- Never invent new physical items, locations, or formal facts not authored above.",
-            "- Use the `say` tool to speak aloud to the player. Once `say` succeeds, do not call `say` again unless truly necessary.",
             "- Only reveal sensitive facts or your secret when earned by persuasion, evidence, or trust.",
             "- If a tool returns `{ok: false, error: ...}`, adapt gracefully in character.",
         ]
     )
+    lines.extend(rules)
     return "\n".join(lines)
 
 
@@ -215,9 +238,13 @@ def format_player_payload(
     player_text: str,
     interaction: PlayerInteraction | None = None,
 ) -> str:
-    payload: dict[str, Any] = {"said": player_text}
+    payload: dict[str, Any] = {}
     if interaction is not None:
+        verb = "hands you" if interaction.action == "give_item" else "shows you"
+        payload["action"] = f"The player {verb} {interaction.item_name}."
         payload["interaction"] = interaction.to_payload()
+    else:
+        payload["said"] = player_text
     return "[Player]\n" + json.dumps(payload, ensure_ascii=False)
 
 

@@ -43,6 +43,7 @@ class LLMConfig:
     disable_reasoning: bool = False
     timeout_seconds: float = 60.0
     temperature: float = 0.7
+    max_tokens: int = 768
 
     @classmethod
     def from_env(
@@ -95,6 +96,7 @@ class OpenAICompatClient:
             "model": self.config.model,
             "messages": messages,
             "temperature": self.config.temperature,
+            "max_tokens": self.config.max_tokens,
         }
         if tools:
             payload["tools"] = tools
@@ -104,8 +106,23 @@ class OpenAICompatClient:
 
         try:
             resp = self._http.post(url, headers=headers, json=payload)
-            resp.raise_for_status()
+            if (
+                resp.status_code == 500
+                and self.config.temperature > 0.25
+                and "syntax error" in resp.text.lower()
+            ):
+                # Some local servers (e.g. Ollama XML tool parsers) intermittently 500 on
+                # higher-temperature tool-call syntax; retry once with lower temperature.
+                retry_payload = dict(payload, temperature=0.2)
+                resp = self._http.post(url, headers=headers, json=retry_payload)
+            if resp.status_code >= 400:
+                detail = resp.text.strip()[:500]
+                raise LLMError(
+                    f"LLM HTTP {resp.status_code} from {url}: {detail or resp.reason_phrase}"
+                )
             body = resp.json()
+        except LLMError:
+            raise
         except (httpx.HTTPError, ValueError) as exc:
             raise LLMError(f"LLM request failed: {exc}") from exc
 

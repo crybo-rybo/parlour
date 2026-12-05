@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from pydantic import ValidationError
@@ -53,6 +54,62 @@ from parlour.sanitize import sanitize_text
 SPEECH_ACK = (
     "The player heard you. Finish acting if you must, then end your turn without speaking again."
 )
+
+_THINK_TAG_RE = re.compile(r"<think>.*?</think>\s*", flags=re.DOTALL | re.IGNORECASE)
+_STRAY_SAY_PREFIX_RE = re.compile(r"^\s*say(?:\s*:\s*|\s+)", flags=re.IGNORECASE)
+_INLINE_PSEUDO_TOOL_RE = re.compile(
+    r"(?:^|\n|\s)(?:say|give_item|take_item|inspect_item|update_mood|update_trust|move_self|reveal_knowledge|remember|set_flag)\s*(?:\{|\(|\"|'|[a-z0-9_-]+=|\n\s*\{|[a-z0-9_-]+\s+(?:true|false|-?\d+|\"))",
+    flags=re.IGNORECASE,
+)
+_BARE_TOOL_LINE_RE = re.compile(
+    r"^\s*(?:say|give_item|take_item|inspect_item|update_mood|update_trust|move_self|reveal_knowledge|remember|set_flag)\b.*$",
+    flags=re.IGNORECASE,
+)
+_ID_FIELDS = ("item_id", "fact_id", "flag", "location_id")
+
+
+def _strip_outer_quotes(text: str) -> str:
+    s = text.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "'"):
+        inner = s[1:-1].strip()
+        if inner:
+            return inner
+    return s
+
+
+def _clean_fallback_speech(text: str) -> str:
+    """Strip leaked <think> tags, pseudo-tool artifacts, or accidental plain-text 'say ' prefixes."""
+    cleaned = _THINK_TAG_RE.sub("", sanitize_text(text)).strip()
+    if _STRAY_SAY_PREFIX_RE.match(cleaned):
+        cleaned = _STRAY_SAY_PREFIX_RE.sub("", cleaned).strip()
+    # Cut off any leaked inline/trailing pseudo-tool syntax (e.g. `update_mood {...}` or `say {...}`).
+    m = _INLINE_PSEUDO_TOOL_RE.search(cleaned)
+    if m and m.start() > 0:
+        cleaned = cleaned[: m.start()].strip()
+    kept_lines: list[str] = []
+    for raw_line in cleaned.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if _BARE_TOOL_LINE_RE.match(line) or line.startswith("{"):
+            continue
+        kept_lines.append(_strip_outer_quotes(line))
+    return _strip_outer_quotes(" ".join(kept_lines))
+
+
+def _normalize_id_args(raw_obj: dict[str, Any]) -> dict[str, Any]:
+    """Defensively strip stray [brackets] or `backticks` models sometimes copy from prompts."""
+    out = dict(raw_obj)
+    for key in _ID_FIELDS:
+        val = out.get(key)
+        if isinstance(val, str):
+            stripped = val.strip()
+            if len(stripped) >= 2 and stripped[0] == "[" and stripped[-1] == "]":
+                stripped = stripped[1:-1].strip()
+            if len(stripped) >= 2 and stripped[0] == "`" and stripped[-1] == "`":
+                stripped = stripped[1:-1].strip()
+            out[key] = stripped
+    return out
 
 
 class _RetryableTurnFailure(Exception):
@@ -123,7 +180,11 @@ class NpcSessionManager:
     ) -> list[GameEvent]:
         npc = gate.cartridge.npc_map()[npc_id]
         system_prompt = self._get_system_prompt(gate, npc_id)
-        tools = build_openai_tools(npc.tool_policy.allowed_tools)
+        tools = build_openai_tools(
+            npc.tool_policy.allowed_tools,
+            tool_policy=npc.tool_policy,
+            max_trust_delta=gate.cartridge.config.max_trust_delta,
+        )
 
         # Stored history is always stripped of ephemeral [Context] blocks.
         raw_history = gate.state.npc_histories.get(npc_id, [])
@@ -159,15 +220,15 @@ class NpcSessionManager:
         turn_messages: list[ChatMessage] = []
         turn_events: list[GameEvent] = []
         spoke_texts: list[str] = []
-        had_visible_action = False
+        had_player_visible_event = False
         fallback_text: str | None = None
 
         for _round_idx in range(self.max_rounds):
             try:
                 response = self.client.complete(request_messages, tools)
             except LLMError as exc:
-                if had_visible_action:
-                    # Commit completed rounds instead of throwing away visible progress.
+                if had_player_visible_event:
+                    # Commit completed rounds that already produced player-visible output.
                     break
                 raise _RetryableTurnFailure(str(exc)) from exc
 
@@ -176,12 +237,19 @@ class NpcSessionManager:
                 fallback_text = cleaned_content
 
             if not response.tool_calls:
-                if not cleaned_content and not had_visible_action and not fallback_text:
+                if not cleaned_content and not had_player_visible_event and not fallback_text:
                     raise _RetryableTurnFailure("Empty model response before any visible action.")
                 if cleaned_content:
-                    assistant_msg = ChatMessage(role="assistant", content=cleaned_content)
-                    turn_messages.append(assistant_msg)
-                    request_messages.append(chat_message_to_openai(assistant_msg))
+                    # Store cleaned speech so pseudo-tool-call lines never poison future turns.
+                    stored_text = (
+                        _clean_fallback_speech(cleaned_content)
+                        if not spoke_texts
+                        else cleaned_content
+                    )
+                    if stored_text:
+                        assistant_msg = ChatMessage(role="assistant", content=stored_text)
+                        turn_messages.append(assistant_msg)
+                        request_messages.append(chat_message_to_openai(assistant_msg))
                 break
 
             # Model emitted tool calls.
@@ -207,14 +275,14 @@ class NpcSessionManager:
             request_messages.append(chat_message_to_openai(assistant_msg))
 
             for tc in response.tool_calls:
-                payload, events, mutated, spoken_text = self._dispatch_tool_call(
+                payload, events, _mutated, spoken_text = self._dispatch_tool_call(
                     gate, npc_id, tc, spoke_texts
                 )
                 if spoken_text is not None:
                     spoke_texts.append(spoken_text)
-                    had_visible_action = True
-                if mutated:
-                    had_visible_action = True
+                    had_player_visible_event = True
+                if events:
+                    had_player_visible_event = True
                 turn_events.extend(events)
 
                 tool_msg = ChatMessage(
@@ -228,16 +296,17 @@ class NpcSessionManager:
 
         # If model never called `say`, fall back cleanly to closing/accompanying assistant text.
         if not spoke_texts and fallback_text:
+            clean_fallback = _clean_fallback_speech(fallback_text)
             npc_state = gate.state.npcs[npc_id]
-            if npc_state.location_id == gate.state.player_location:
-                say_res = gate.apply(NpcSay(npc_id=npc_id, text=fallback_text))
+            if clean_fallback and npc_state.location_id == gate.state.player_location:
+                say_res = gate.apply(NpcSay(npc_id=npc_id, text=clean_fallback))
                 if say_res.ok:
                     turn_events.extend(say_res.events)
-                    spoke_texts.append(fallback_text.strip().lower())
-                    had_visible_action = True
+                    spoke_texts.append(clean_fallback.strip().lower())
+                    had_player_visible_event = True
 
-        if not had_visible_action and not spoke_texts:
-            raise _RetryableTurnFailure("No dialogue or state mutation produced during turn.")
+        if not had_player_visible_event and not spoke_texts:
+            raise _RetryableTurnFailure("No dialogue or visible action produced during turn.")
 
         # Commit stripped user message + turn messages to durable history.
         history = gate.state.npc_histories.setdefault(npc_id, [])
@@ -267,7 +336,7 @@ class NpcSessionManager:
             raw_obj = json.loads(tc.arguments) if isinstance(tc.arguments, str) else tc.arguments
             if not isinstance(raw_obj, dict):
                 raise ValueError("Tool arguments must be a JSON object.")
-            parsed = schema_cls.model_validate(raw_obj)
+            parsed = schema_cls.model_validate(_normalize_id_args(raw_obj))
         except (json.JSONDecodeError, ValidationError, ValueError) as exc:
             return (
                 {"ok": False, "error": f"Invalid arguments for '{tc.name}': {exc}"},
@@ -278,7 +347,8 @@ class NpcSessionManager:
 
         # Anti-loop defenses specifically for `say`.
         if isinstance(parsed, SayArgs):
-            norm = sanitize_text(parsed.text).strip().lower()
+            clean_say_text = _strip_outer_quotes(sanitize_text(parsed.text))
+            norm = clean_say_text.lower()
             if len(spoke_texts) >= self.max_say_calls:
                 return (
                     {
@@ -305,7 +375,7 @@ class NpcSessionManager:
                     False,
                     None,
                 )
-            res = gate.apply(NpcSay(npc_id=npc_id, text=parsed.text))
+            res = gate.apply(NpcSay(npc_id=npc_id, text=clean_say_text))
             if res.ok:
                 return (
                     {"ok": True, "message": SPEECH_ACK},

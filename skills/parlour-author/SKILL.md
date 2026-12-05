@@ -20,6 +20,8 @@ Parlour is a fantasy console for **bounded rooms, clues, secrets, persuasion, ly
    - Every scoped tool (`give_item`, `take_item`, `inspect_item`, `reveal_knowledge`, `set_flag`, `move_self`) is **fail-closed**: if its `allowed_*` list is empty, it is denied.
    - Every fact in `allowed_facts` MUST also appear in the NPC's `known_facts`.
    - Set realistic `trust_reveal_threshold` values (e.g., initial `trust: 35`, threshold `65`, `max_trust_delta: 20` so 2 good conversational turns unlock a secret).
+   - **Never put a trust-gated secret inside `backstory`!** `backstory` is always in the system prompt from Turn 0, while `secret` is only injected once `trust >= trust_reveal_threshold`. Keep confessions and guarded hiding spots strictly in `secret`.
+   - When an NPC has `set_flag` or `give_item`, name the exact condition in their `goals` so small models know when to trigger it.
 5. **Single source of truth & clean IDs:**
    - All IDs must match `^[a-z0-9][a-z0-9_-]{0,63}$`.
    - Every flag used anywhere MUST be declared in top-level `flags` with its initial boolean value.

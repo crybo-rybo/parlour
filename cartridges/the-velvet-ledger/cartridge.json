@@ -237,7 +237,7 @@
       "backstory": "Hale has managed Ashcroft House for thirty years. He locked the Vault Study at 20:45 after Arthur Brennan stepped out, and keeps the spare brass study key in his waistcoat pocket. He suspects the missing ledger threatens a catastrophic scandal for the Vance family consignment.",
       "goals": [
         "Protect the auction house from needless scandal.",
-        "Only unlock the Vault Study or hand over the brass key once shown solid evidence or given a persuasive reason.",
+        "Only unlock the Vault Study (by setting the hale_convinced flag) or hand over the brass study key once shown solid evidence—such as the Vance wax seal from the gallery—or given a compelling reason.",
         "Ensure the Velvet Ledger is recovered before 23:00."
       ],
       "speech_style": "Measured, crisp British understatement.",
@@ -322,12 +322,12 @@
       "role": "Art Patron & Consignor",
       "description": "A poised woman in an emerald silk dress warming her hands near the parlour hearth, a heavy gold signet ring turning slowly on her thumb.",
       "start_location": "parlour",
-      "personality": "Charming, razor-sharp, deflective under light questioning, but cracks when cornered with both the ledger and physical evidence.",
-      "backstory": "Clara consigned her late father's prized Rembrandt to pay off crippling estate debts. When she learned Brennan had uncovered its 1924 origin in the Velvet Ledger, she touched up the fresh craquelure yesterday with archival varnish and slipped into the Vault Study at 20:48, hiding the ledger inside the desk's secret compartment before ducking out—accidentally snapping her wax-sealed envelope at the door.",
+      "personality": "Charming, razor-sharp, deflective under light questioning, fiercely protective of her family's auction; only cracks if cornered with the physical Velvet Ledger itself.",
+      "backstory": "Clara consigned her late father's prized Rembrandt to save the heavily mortgaged Vance estate. She knows Arthur Brennan raised awkward questions about the painting's provenance, and she wants tonight's 23:00 auction to proceed smoothly without a humiliating scandal. She insists she has been in the parlour sipping tea since the storm broke.",
       "goals": [
         "Ensure tonight's auction proceeds without the ledger surfacing.",
-        "Deflect suspicion onto Brennan's carelessness.",
-        "Only confess if confronted directly with the Velvet Ledger and undeniable proof."
+        "Deflect suspicion onto Brennan's carelessness and deny any wrongdoing.",
+        "Never volunteer where the ledger is unless your Unlocked Secret is shown to you or you are confronted with the physical Velvet Ledger."
       ],
       "speech_style": "Cool, aristocratic, wry.",
       "mood": "composed",

@@ -20,9 +20,10 @@ from parlour.llm.prompts import (
     trim_history,
     without_turn_context,
 )
-from parlour.llm.session import SPEECH_ACK, NpcSessionManager
-from parlour.models.cartridge import load_cartridge
+from parlour.llm.session import SPEECH_ACK, NpcSessionManager, _clean_fallback_speech
+from parlour.models.cartridge import ToolPolicy, load_cartridge
 from parlour.models.state import ChatMessage, NpcMemory, WorldState
+from parlour.models.tools import build_openai_tools
 
 STARTER_PATH = Path(__file__).resolve().parent.parent / "cartridges" / "the-velvet-ledger"
 
@@ -204,3 +205,87 @@ def test_openai_response_parser_and_env_config(monkeypatch) -> None:
     )
     assert len(parsed.tool_calls) == 1
     assert parsed.tool_calls[0].arguments == {"text": "Hi"}
+
+
+def test_per_npc_tool_enums_bracket_normalization_and_fallback_cleanup(tmp_path: Path) -> None:
+    policy = ToolPolicy(
+        allowed_tools=["say", "reveal_knowledge", "set_flag", "give_item", "update_trust"],
+        allowed_facts=["f1"],
+        allowed_flags=[],  # Empty -> fail-closed: set_flag omitted from tool list!
+        allowed_items=["key1"],
+    )
+    tools = build_openai_tools(policy.allowed_tools, tool_policy=policy, max_trust_delta=15)
+    by_name = {t["function"]["name"]: t["function"]["parameters"]["properties"] for t in tools}
+    assert "set_flag" not in by_name
+    assert by_name["reveal_knowledge"]["fact_id"]["enum"] == ["f1"]
+    assert by_name["give_item"]["item_id"]["enum"] == ["key1"]
+    assert by_name["update_trust"]["delta"]["minimum"] == -15
+    assert by_name["update_trust"]["delta"]["maximum"] == 15
+
+    # Fallback cleanup strips <think>, stray "say ", outer quotes, and leaked pseudo-tool lines.
+    messy = (
+        "<think>internal thought</think>\n"
+        'say "I know nothing of the ledger."\n'
+        'update_mood {"mood": "guarded"}\n'
+        'reveal_knowledge fact_id="clara_confession_fact"'
+    )
+    assert _clean_fallback_speech(messy) == "I know nothing of the ledger."
+
+    # Bracketed IDs passed by small models still normalize cleanly before gate validation.
+    cart = load_cartridge(STARTER_PATH)
+    client = ScriptedLLMClient(
+        [
+            LLMResponse(
+                tool_calls=[
+                    ToolCall(id="c1", name="say", arguments={"text": '"She owes a fortune."'}),
+                    ToolCall(
+                        id="c2",
+                        name="reveal_knowledge",
+                        arguments={"fact_id": "[clara_had_motive]"},
+                    ),
+                ]
+            ),
+            LLMResponse(content=""),
+        ]
+    )
+    eng = GameEngine(cart, responder=NpcSessionManager(client), save_dir=tmp_path)
+    eng.start()
+    eng.handle_line("talk hale")
+    evs = eng.handle_line("Does Clara have a motive?")
+    assert "clara_had_motive" in eng.state.revealed_facts
+    assert any(ev.type == "dialogue" and ev.text == "She owes a fortune." for ev in evs)
+
+
+def test_invisible_mutation_before_error_retries_instead_of_silent_turn(tmp_path: Path) -> None:
+    cart = load_cartridge(STARTER_PATH)
+    client = ScriptedLLMClient(
+        [
+            # Attempt 1: invisible update_trust then server 500 -> must NOT return silent turn!
+            LLMResponse(
+                tool_calls=[
+                    ToolCall(
+                        id="c1", name="update_trust", arguments={"delta": -5, "reason": "tense"}
+                    )
+                ]
+            ),
+            LLMError("XML syntax error"),
+            # Attempt 2 (after rollback): succeeds with visible speech
+            LLMResponse(
+                tool_calls=[
+                    ToolCall(
+                        id="c2", name="say", arguments={"text": "Mind your tone, Investigator."}
+                    )
+                ]
+            ),
+            LLMResponse(content=""),
+        ]
+    )
+    eng = GameEngine(cart, responder=NpcSessionManager(client), save_dir=tmp_path)
+    eng.start()
+    eng.handle_line("talk hale")
+    evs = eng.handle_line("You're hiding something!")
+    assert any(
+        ev.type == "dialogue" and not ev.is_stub and "Mind your tone" in ev.text for ev in evs
+    )
+    # Trust was rolled back before retry, so it remains 35 instead of double-applying -5.
+    assert eng.state.npcs["hale"].trust == 35
